@@ -116,31 +116,30 @@ private extension LivithCard {
 // MARK: - Subviews
 
 private extension LivithCard {
-    @ViewBuilder
     var thumbnailImage: some View {
-        if isFlexible {
-            Color.clear
-                .aspectRatio(108/158, contentMode: .fit)
-                .overlay {
-                    thumbnail
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-        } else {
-            thumbnail
-                .frame(width: 108, height: 158)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+        Group {
+            if isFlexible {
+                Color.clear
+                    .aspectRatio(108/158, contentMode: .fit)
+            } else {
+                Color.clear
+                    .frame(width: 108, height: 158)
+            }
         }
-    }
-
-    var thumbnail: some View {
-        ZStack {
+        .background {
             Image.livithImage(.concertCardPlaceholder)
                 .resizable()
                 .scaledToFill()
-
-            AsyncImageView(url: imageURL)
         }
-        .id(imageURL)
+        .overlay {
+            poster
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    var poster: some View {
+        AsyncImageView(url: imageURL)
+            .id(imageURL)
     }
 
     var titleText: some View {
