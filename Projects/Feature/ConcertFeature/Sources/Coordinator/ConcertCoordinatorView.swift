@@ -33,15 +33,32 @@ public struct ConcertCoordinatorView: View {
     }
 
     public var body: some View {
+        content
+            .navigationDestination(for: ConcertRoute.self) { route in
+                destinationView(for: route)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if DEBUG
+        if ConcertWebPreviewView.isEnabled {
+            ConcertWebPreviewView(concertID: concertID, initialTab: initialTab, initialSection: initialSection)
+        } else {
+            nativeConcert
+        }
+        #else
+        nativeConcert
+        #endif
+    }
+
+    private var nativeConcert: some View {
         ConcertView(
             concertID: concertID,
             initialTab: initialTab,
             initialSection: initialSection,
             onTicketSiteReturn: onTicketSiteReturn
         )
-        .navigationDestination(for: ConcertRoute.self) { route in
-            destinationView(for: route)
-        }
     }
 
     @ViewBuilder
