@@ -17,13 +17,16 @@ struct ConcertWebPreviewView: View {
     let concertID: Int
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
+    @Environment(\.dismiss) private var dismiss
     @State private var title = "콘서트 상세"
     @State private var failed = false
     @State private var attempt = 0
 
     var body: some View {
-        ZStack {
-            Color.livithColor(.black100).ignoresSafeArea()
+        VStack(spacing: 0) {
+            LivithNavigationView(type: .back(title: title, onBack: { dismiss() }))
+                .padding(.horizontal, 16)
+
             if failed {
                 VStack(spacing: 16) {
                     Text("콘서트 상세를 불러오지 못했어요.")
@@ -33,6 +36,7 @@ struct ConcertWebPreviewView: View {
                     }
                 }
                 .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ConcertWebPreviewContent(
                     concertID: concertID,
@@ -44,11 +48,9 @@ struct ConcertWebPreviewView: View {
                 .id(attempt)
             }
         }
-        // 앱의 스택이 뒤로 버튼과 인터랙티브 pop을 소유한다.
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(false)
-        .toolbar(.visible, for: .navigationBar)
+        .background(Color.livithColor(.black100).ignoresSafeArea())
+        .navigationBarBackButtonHidden()
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
