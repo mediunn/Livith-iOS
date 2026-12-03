@@ -317,7 +317,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
                 guard let self else { return }
                 do {
                     let page = try await communityStore.send(request)
-                    if request.cursor == nil { commentOwnership.removeAll() }
+                    // 재조회가 중간에 실패하면 웹은 이전 페이지를 계속 표시할 수 있다.
                     for comment in page["data"] as? [[String: Any]] ?? [] {
                         if let id = comment["id"] as? Int, let isMine = comment["isMine"] as? Bool {
                             commentOwnership[id] = isMine
