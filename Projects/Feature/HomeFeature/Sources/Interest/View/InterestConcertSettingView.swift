@@ -369,6 +369,7 @@ private struct SettingPreviewRepository: ConcertCatalogRepository, SearchReposit
     func updateInterestedConcert(_ concertID: Int) async throws(UserError) -> Concert { throw .serverError }
 
     func updateInterestedConcertList(_ concertIDList: [Int]) async throws(UserError) -> [Concert] { [] }
+    func removeInterestedConcert(id: Int) async throws(UserError) {}
 
     func deleteInterestedConcert() async throws(UserError) {}
 }
