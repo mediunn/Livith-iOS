@@ -31,7 +31,7 @@ struct ConcertWebPreviewView: View {
     @State private var failed = false
     @State private var attempt = 0
     @State private var commentConfirmation: WebCommentConfirmation?
-    @State private var commentToast: (type: LivithToastType, message: String)?
+    @State private var actionToast: (type: LivithToastType, message: String)?
     @StateObject private var communityStore = CommunityStore()
     @State private var isCommentTabSelected = false
     @State private var commentCreationCount = 0
@@ -65,7 +65,7 @@ struct ConcertWebPreviewView: View {
                     failed: $failed,
                     isCommentTabSelected: $isCommentTabSelected,
                     commentConfirmation: $commentConfirmation,
-                    commentToast: $commentToast
+                    actionToast: $actionToast
                 )
                 .id(attempt)
                 .ignoresSafeArea(.container, edges: isCommentTabSelected ? [] : .bottom)
@@ -97,17 +97,17 @@ struct ConcertWebPreviewView: View {
             }
         }
         .onChange(of: isExceedingLineLimit) { _, isOverLimit in
-            if isOverLimit { commentToast = (.failure, "댓글은 15줄을 초과할 수 없어요") }
+            if isOverLimit { actionToast = (.failure, "댓글은 15줄을 초과할 수 없어요") }
         }
         .onChange(of: isExceedingCharacterLimit) { _, isOverLimit in
-            if isOverLimit { commentToast = (.failure, "댓글은 400자를 초과할 수 없어요") }
+            if isOverLimit { actionToast = (.failure, "댓글은 400자를 초과할 수 없어요") }
         }
         .livithToast(
             isPresented: Binding(
                 get: { displayedToast != nil },
                 set: {
                     if !$0 {
-                        commentToast = nil
+                        actionToast = nil
                         communityStore.send(.dismissToast)
                     }
                 }
@@ -143,7 +143,7 @@ struct ConcertWebPreviewView: View {
         switch communityStore.state.toastState {
         case .success(let message): (.success, message)
         case .failure(let message): (.failure, message)
-        case .none: commentToast
+        case .none: actionToast
         }
     }
 }
@@ -158,7 +158,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
     @Binding var failed: Bool
     @Binding var isCommentTabSelected: Bool
     @Binding var commentConfirmation: WebCommentConfirmation?
-    @Binding var commentToast: (type: LivithToastType, message: String)?
+    @Binding var actionToast: (type: LivithToastType, message: String)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -171,7 +171,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             failed: $failed,
             isCommentTabSelected: $isCommentTabSelected,
             commentConfirmation: $commentConfirmation,
-            commentToast: $commentToast
+            actionToast: $actionToast
         )
     }
 
@@ -214,7 +214,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
         @Binding private var failed: Bool
         @Binding private var isCommentTabSelected: Bool
         @Binding private var commentConfirmation: WebCommentConfirmation?
-        @Binding private var commentToast: (type: LivithToastType, message: String)?
+        @Binding private var actionToast: (type: LivithToastType, message: String)?
         let entry: URL
         private var isActive = true
         private var isReady = false
@@ -222,6 +222,9 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
         private var commentsTask: Task<Void, Never>?
         private var commentsReply: ((Any?, String?) -> Void)?
         private var commentOwnership: [Int: Bool] = [:]
+        private let concertStore = ConcertStore()
+        private var interestTask: Task<Void, Never>?
+        private var interestReply: ((Any?, String?) -> Void)?
 
         init(
             concertID: Int,
@@ -233,7 +236,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             failed: Binding<Bool>,
             isCommentTabSelected: Binding<Bool>,
             commentConfirmation: Binding<WebCommentConfirmation?>,
-            commentToast: Binding<(type: LivithToastType, message: String)?>
+            actionToast: Binding<(type: LivithToastType, message: String)?>
         ) {
             self.concertID = concertID
             self.initialTab = initialTab
@@ -244,7 +247,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             self._failed = failed
             self._isCommentTabSelected = isCommentTabSelected
             self._commentConfirmation = commentConfirmation
-            self._commentToast = commentToast
+            self._actionToast = actionToast
             // 이 프리뷰는 시뮬레이터의 로컬 웹 서버만 사용한다. 배포 URL과 기존 설정은 건드리지 않는다.
             self.entry = URL(string: "http://localhost:5173/app/concert/\(concertID)")!
         }
@@ -296,6 +299,8 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             default:
                 if isReady, let commentAction = WebCommentAction(rawValue: action) {
                     requestConfirmation(commentAction, payload: payload, replyHandler: replyHandler)
+                } else if isReady, let interestAction = WebConcertInterestAction(rawValue: action) {
+                    requestInterest(interestAction, payload: payload, replyHandler: replyHandler)
                 } else {
                     replyHandler(Self.errorReply("INVALID_REQUEST"), nil)
                 }
@@ -338,7 +343,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             guard payload.count == 2, positiveBridgeInteger(payload["concertId"]) == concertID,
                   let id = positiveBridgeInteger(payload["commentId"]),
                   commentOwnership[id] == (action == .delete) else {
-                commentToast = (.failure, "댓글을 다시 불러온 뒤 시도해 주세요")
+                actionToast = (.failure, "댓글을 다시 불러온 뒤 시도해 주세요")
                 replyHandler(Self.errorReply("INVALID_REQUEST"), nil)
                 return
             }
@@ -369,22 +374,72 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
                 do {
                     try await communityStore.send(action, commentID: id, reason: reason)
                     if action == .delete { commentOwnership.removeValue(forKey: id) }
-                    commentToast = (.success, action == .delete ? "댓글이 삭제되었어요" : "신고 접수가 완료되었어요")
+                    actionToast = (.success, action == .delete ? "댓글이 삭제되었어요" : "신고 접수가 완료되었어요")
                     finishComments(["status": "success"])
                 } catch {
                     let response = Self.failureReply(error)
                     if response["status"] as? String != "cancelled" {
-                        commentToast = (.failure, action == .delete ? "댓글 삭제에 실패했어요" : "신고 접수에 실패했어요")
+                        actionToast = (.failure, action == .delete ? "댓글 삭제에 실패했어요" : "신고 접수에 실패했어요")
                     }
                     finishComments(response)
                 }
             }
         }
 
+        private func requestInterest(
+            _ action: WebConcertInterestAction,
+            payload: [String: Any],
+            replyHandler: @escaping (Any?, String?) -> Void
+        ) {
+            guard payload.count == 1, positiveBridgeInteger(payload["concertId"]) == concertID else {
+                replyHandler(Self.errorReply("INVALID_REQUEST"), nil)
+                return
+            }
+            guard interestReply == nil else {
+                replyHandler(Self.errorReply("BUSY"), nil)
+                return
+            }
+
+            interestReply = replyHandler
+            interestTask = Task { @MainActor [weak self] in
+                guard let self, !Task.isCancelled else { return }
+                do {
+                    let isInterested = try await concertStore.send(action, concertID: concertID)
+                    guard !Task.isCancelled else { return }
+                    switch action {
+                    case .get: break
+                    case .add: actionToast = (.success, "소식을 받을 공연이 추가되었어요")
+                    case .remove: actionToast = (.success, "소식을 받을 공연이 해제되었어요")
+                    }
+                    finishInterest(["status": "success", "data": ["isInterested": isInterested]])
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    let response = Self.failureReply(error)
+                    if response["status"] as? String != "cancelled" {
+                        switch action {
+                        case .get: break
+                        case .add: actionToast = (.failure, "소식을 받을 공연 추가에 실패했어요")
+                        case .remove: actionToast = (.failure, "소식을 받을 공연 해제에 실패했어요")
+                        }
+                    }
+                    finishInterest(response)
+                }
+            }
+        }
+
+        private func finishInterest(_ response: [String: Any]) {
+            let reply = interestReply
+            interestReply = nil
+            interestTask = nil
+            reply?(response, nil)
+        }
+
         func stop() {
             isActive = false
             commentsTask?.cancel()
             finishComments(["status": "cancelled"])
+            interestTask?.cancel()
+            finishInterest(["status": "cancelled"])
             communityStore.send(.cancelSubmission)
         }
 

@@ -256,3 +256,27 @@ private extension ConcertStore {
         return ids
     }
 }
+
+#if DEBUG
+enum WebConcertInterestAction: String {
+    case get = "getInterest"
+    case add = "addInterest"
+    case remove = "removeInterest"
+}
+
+extension ConcertStore {
+    @MainActor
+    func send(_ action: WebConcertInterestAction, concertID: Int) async throws(UserError) -> Bool {
+        switch action {
+        case .get:
+            return try await interestConcertRepository.checkInterestedConcert(id: concertID)
+        case .add:
+            try await interestConcertRepository.updateInterestedConcert(concertID)
+            return true
+        case .remove:
+            try await interestConcertRepository.removeInterestedConcert(id: concertID)
+            return false
+        }
+    }
+}
+#endif
