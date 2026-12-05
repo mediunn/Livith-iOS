@@ -46,8 +46,8 @@ public struct ConcertCoordinatorView: View {
     @ViewBuilder
     private var content: some View {
         #if DEBUG
-        if ConcertWebPreviewView.isEnabled {
-            ConcertWebPreviewView(
+        if ConcertWebView.isEnabled {
+            ConcertWebView(
                 concertID: concertID,
                 initialTab: initialTab,
                 initialSection: initialSection,
@@ -63,7 +63,7 @@ public struct ConcertCoordinatorView: View {
                 case .setlist(let setlistID):
                     destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
                 case .md:
-                    ConcertWebPreviewView(
+                    ConcertWebView(
                         concertID: concertID,
                         initialTab: .concertInfo,
                         initialSection: nil,

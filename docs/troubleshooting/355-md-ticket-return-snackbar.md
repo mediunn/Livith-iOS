@@ -10,7 +10,7 @@
 
 ### 조치
 
-MD WebView는 예매 링크를 열 때 복귀 안내를 요청하지 않는다. iOS도 콘서트 상세에서 온 예매 요청이고 공연 상태가 진행 중 또는 예정일 때만 복귀 안내를 준비한다. 두 화면 모두 예매처에 접근할 수 있다. [수정한 iOS 처리](../../Projects/Feature/ConcertFeature/Sources/View/ConcertWebPreviewView.swift)
+MD WebView는 예매 링크를 열 때 복귀 안내를 요청하지 않는다. iOS도 콘서트 상세에서 온 예매 요청이고 공연 상태가 진행 중 또는 예정일 때만 복귀 안내를 준비한다. 두 화면 모두 예매처에 접근할 수 있다. [수정한 iOS 처리](../../Projects/Feature/ConcertFeature/Sources/View/ConcertWebView.swift)
 
 여러 진입점의 코드를 공유할 때는 진입점마다 기존 화면에서 실제로 일어나는 동작을 확인한다. 콜백의 선언부터 호출부의 전달 값과 기본값, 화면 표시, 버튼의 API 호출까지 따라간다. 그 과정에서 발견한 새 화면 동작이나 상태 변경은 구현 범위에 넣기 전에 사용자에게 확인한다.
 
