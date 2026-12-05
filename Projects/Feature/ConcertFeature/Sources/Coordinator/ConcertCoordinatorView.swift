@@ -68,8 +68,8 @@ public struct ConcertCoordinatorView: View {
                         initialTab: .concertInfo,
                         initialSection: nil,
                         page: .md,
-                        interestChangeCount: interestChangeCount,
-                        onInterestChanged: { interestChangeCount += 1 },
+                        interestChangeCount: 0,
+                        onInterestChanged: {},
                         onOpenDestination: { _ in }
                     )
                 }

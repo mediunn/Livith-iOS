@@ -266,7 +266,7 @@ struct ConcertWebPreviewView: View {
             case .instagram, .twitter:
                 UIApplication.shared.open(link.url)
             case .ticket:
-                guard link.canSetInterest else {
+                guard page == .concert, link.canSetInterest else {
                     UIApplication.shared.open(link.url)
                     return
                 }
