@@ -7,6 +7,76 @@ import WebKit
 import Domain
 import LivithDesignSystem
 
+enum ConcertWebPage: String {
+    case concert
+    case md
+}
+
+enum ConcertWebDestination: Hashable {
+    case setlist(Int)
+    case md
+}
+
+private struct ConcertWebExternalLink: Identifiable {
+    enum Kind: String {
+        case ticket
+        case report
+        case instagram
+        case twitter
+    }
+
+    let kind: Kind
+    let url: URL
+    let canSetInterest: Bool
+    var id: URL { url }
+
+    init?(payload: [String: Any]) {
+        guard let rawKind = payload["kind"] as? String, let kind = Kind(rawValue: rawKind),
+              let rawURL = payload["url"] as? String,
+              let parts = URLComponents(string: rawURL),
+              let scheme = parts.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              let host = parts.host?.lowercased(), !host.isEmpty,
+              parts.user == nil, parts.password == nil,
+              let url = parts.url else { return nil }
+
+        if kind == .ticket, let flag = payload["canSetInterest"] {
+            guard payload.count == 3,
+                  let value = flag as? NSNumber,
+                  CFGetTypeID(value) == CFBooleanGetTypeID() else { return nil }
+            canSetInterest = value.boolValue
+        } else {
+            guard payload.count == 2 else { return nil }
+            canSetInterest = false
+        }
+
+        switch kind {
+        case .ticket:
+            break
+        case .report:
+            guard url == ConcertConstant.reportFormURL else { return nil }
+        case .instagram:
+            guard scheme == "https", parts.port == nil || parts.port == 443,
+                  ["instagram.com", "www.instagram.com"].contains(host) else { return nil }
+        case .twitter:
+            guard scheme == "https", parts.port == nil || parts.port == 443,
+                  ["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"].contains(host) else { return nil }
+        }
+        self.kind = kind
+        self.url = url
+    }
+}
+
+private enum ConcertWebNavigation {
+    case destination(ConcertWebDestination)
+    case external(ConcertWebExternalLink)
+}
+
+private struct ConcertTicketVisit {
+    var opened = false
+    var enteredBackground = false
+    var returned = false
+}
+
 private struct WebCommentConfirmation {
     let action: WebCommentAction
     let confirm: (String) -> Void
@@ -26,14 +96,23 @@ struct ConcertWebPreviewView: View {
     let concertID: Int
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
-    let onOpenSetlist: (Int) -> Void
+    var page: ConcertWebPage = .concert
+    let interestChangeCount: Int
+    let onInterestChanged: () -> Void
+    let onOpenDestination: (ConcertWebDestination) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var title = ""
     @State private var failed = false
     @State private var attempt = 0
     @State private var commentConfirmation: WebCommentConfirmation?
     @State private var actionToast: (type: LivithToastType, message: String)?
     @StateObject private var communityStore = CommunityStore()
+    @StateObject private var concertStore = ConcertStore()
+    @State private var reportLink: ConcertWebExternalLink?
+    @State private var ticketVisit: ConcertTicketVisit?
+    @State private var showsTicketReturn = false
+    @State private var isChangingInterest = false
     @State private var isCommentTabSelected = false
     @State private var commentCreationCount = 0
     @State private var isExceedingLineLimit = false
@@ -46,7 +125,7 @@ struct ConcertWebPreviewView: View {
 
             if failed {
                 VStack(spacing: 16) {
-                    Text("콘서트 상세를 불러오지 못했어요.")
+                    Text(page == .md ? "MD 상세를 불러오지 못했어요." : "콘서트 상세를 불러오지 못했어요.")
                     Button("다시 시도") {
                         isCommentTabSelected = false
                         failed = false
@@ -60,9 +139,12 @@ struct ConcertWebPreviewView: View {
                     concertID: concertID,
                     initialTab: initialTab,
                     initialSection: initialSection,
+                    page: page,
                     communityStore: communityStore,
+                    concertStore: concertStore,
                     commentCreationCount: commentCreationCount,
-                    onOpenSetlist: onOpenSetlist,
+                    interestChangeCount: interestChangeCount,
+                    onNavigation: handleNavigation,
                     title: $title,
                     failed: $failed,
                     isCommentTabSelected: $isCommentTabSelected,
@@ -93,6 +175,37 @@ struct ConcertWebPreviewView: View {
         .background(Color.livithColor(.black100).ignoresSafeArea())
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $reportLink) { link in
+            SafariView(url: link.url)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                ticketVisit?.enteredBackground = true
+            } else if phase == .active, ticketVisit?.enteredBackground == true {
+                ticketVisit?.returned = true
+                showTicketNoticeIfReady()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if showsTicketReturn {
+                LivithSnackBar(
+                    message: "웹사이트를 보셨나요?\n관심 콘서트 설정하고 공연 알림을 받으세요",
+                    actionTitle: "콘서트 설정",
+                    onActionTapped: {
+                        showsTicketReturn = false
+                        isChangingInterest = true
+                    },
+                    onDismiss: { showsTicketReturn = false }
+                )
+                .padding([.horizontal, .bottom], 16)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: showsTicketReturn)
+        .task(id: isChangingInterest) {
+            guard isChangingInterest else { return }
+            await changeInterestFromTicketNotice()
+        }
         .onChange(of: isCommentTabSelected) { _, isSelected in
             if !isSelected {
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -141,6 +254,55 @@ struct ConcertWebPreviewView: View {
         }
     }
 
+    private func handleNavigation(_ navigation: ConcertWebNavigation) {
+        switch navigation {
+        case .destination(let destination):
+            onOpenDestination(destination)
+        case .external(let link):
+            switch link.kind {
+            case .report:
+                guard reportLink == nil else { return }
+                reportLink = link
+            case .instagram, .twitter:
+                UIApplication.shared.open(link.url)
+            case .ticket:
+                guard page == .concert, link.canSetInterest else {
+                    UIApplication.shared.open(link.url)
+                    return
+                }
+                guard ticketVisit == nil else { return }
+                ticketVisit = ConcertTicketVisit()
+                UIApplication.shared.open(link.url, options: [:]) { didOpen in
+                    guard didOpen else {
+                        ticketVisit = nil
+                        return
+                    }
+                    ticketVisit?.opened = true
+                    showTicketNoticeIfReady()
+                }
+            }
+        }
+    }
+
+    private func showTicketNoticeIfReady() {
+        guard ticketVisit?.opened == true, ticketVisit?.returned == true else { return }
+        ticketVisit = nil
+        showsTicketReturn = true
+    }
+
+    private func changeInterestFromTicketNotice() async {
+        defer { isChangingInterest = false }
+        do {
+            let isInterested = try await concertStore.toggleWebInterest(concertID: concertID)
+            try Task<Never, Never>.checkCancellation()
+            onInterestChanged()
+            actionToast = (.success, isInterested ? "소식을 받을 공연이 추가되었어요" : "소식을 받을 공연이 해제되었어요")
+        } catch {
+            guard !Task.isCancelled else { return }
+            actionToast = (.failure, "소식을 받을 공연 설정에 실패했어요")
+        }
+    }
+
     private var displayedToast: (type: LivithToastType, message: String)? {
         switch communityStore.state.toastState {
         case .success(let message): (.success, message)
@@ -154,9 +316,12 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
     let concertID: Int
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
+    let page: ConcertWebPage
     let communityStore: CommunityStore
+    let concertStore: ConcertStore
     let commentCreationCount: Int
-    let onOpenSetlist: (Int) -> Void
+    let interestChangeCount: Int
+    let onNavigation: (ConcertWebNavigation) -> Void
     @Binding var title: String
     @Binding var failed: Bool
     @Binding var isCommentTabSelected: Bool
@@ -168,9 +333,12 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             concertID: concertID,
             initialTab: initialTab,
             initialSection: initialSection,
+            page: page,
             communityStore: communityStore,
+            concertStore: concertStore,
             commentCreationCount: commentCreationCount,
-            onOpenSetlist: onOpenSetlist,
+            interestChangeCount: interestChangeCount,
+            onNavigation: onNavigation,
             title: $title,
             failed: $failed,
             isCommentTabSelected: $isCommentTabSelected,
@@ -197,6 +365,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.publishCommentCreated(commentCreationCount, in: webView)
+        context.coordinator.publishInterestChanged(interestChangeCount, in: webView)
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
@@ -213,8 +382,10 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
         private let concertID: Int
         private let initialTab: ConcertTab
         private let initialSection: ConcertInfoSection?
+        private let page: ConcertWebPage
         private let communityStore: CommunityStore
-        private let onOpenSetlist: (Int) -> Void
+        private let concertStore: ConcertStore
+        private let onNavigation: (ConcertWebNavigation) -> Void
         @Binding private var title: String
         @Binding private var failed: Bool
         @Binding private var isCommentTabSelected: Bool
@@ -224,10 +395,10 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
         private var isActive = true
         private var isReady = false
         private var publishedCommentCreationCount: Int
+        private var publishedInterestChangeCount: Int
         private var commentsTask: Task<Void, Never>?
         private var commentsReply: ((Any?, String?) -> Void)?
         private var commentOwnership: [Int: Bool] = [:]
-        private let concertStore = ConcertStore()
         private var interestTask: Task<Void, Never>?
         private var interestReply: ((Any?, String?) -> Void)?
 
@@ -235,9 +406,12 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             concertID: Int,
             initialTab: ConcertTab,
             initialSection: ConcertInfoSection?,
+            page: ConcertWebPage,
             communityStore: CommunityStore,
+            concertStore: ConcertStore,
             commentCreationCount: Int,
-            onOpenSetlist: @escaping (Int) -> Void,
+            interestChangeCount: Int,
+            onNavigation: @escaping (ConcertWebNavigation) -> Void,
             title: Binding<String>,
             failed: Binding<Bool>,
             isCommentTabSelected: Binding<Bool>,
@@ -247,16 +421,19 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             self.concertID = concertID
             self.initialTab = initialTab
             self.initialSection = initialSection
+            self.page = page
             self.communityStore = communityStore
+            self.concertStore = concertStore
             self.publishedCommentCreationCount = commentCreationCount
-            self.onOpenSetlist = onOpenSetlist
+            self.publishedInterestChangeCount = interestChangeCount
+            self.onNavigation = onNavigation
             self._title = title
             self._failed = failed
             self._isCommentTabSelected = isCommentTabSelected
             self._commentConfirmation = commentConfirmation
             self._actionToast = actionToast
             // 이 프리뷰는 시뮬레이터의 로컬 웹 서버만 사용한다. 배포 URL과 기존 설정은 건드리지 않는다.
-            self.entry = URL(string: "http://localhost:5173/app/concert/\(concertID)")!
+            self.entry = URL(string: "http://localhost:5173/app/\(page.rawValue)/\(concertID)")!
         }
 
         private func isEntry(_ url: URL?) -> Bool {
@@ -301,12 +478,16 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
                 let section: Any = initialSection.map { $0.rawValue as Any } ?? NSNull()
                 let data: [String: Any] = ["concertId": concertID, "initialTab": tabName, "initialSection": section]
                 replyHandler(["status": "success", "data": data], nil)
-            case "getComments" where isReady:
+            case "getComments" where isReady && page == .concert:
                 getComments(payload, replyHandler: replyHandler)
             default:
-                if isReady, let commentAction = WebCommentAction(rawValue: action) {
+                guard isReady, page == .concert else {
+                    replyHandler(Self.errorReply("INVALID_REQUEST"), nil)
+                    return
+                }
+                if let commentAction = WebCommentAction(rawValue: action) {
                     requestConfirmation(commentAction, payload: payload, replyHandler: replyHandler)
-                } else if isReady, let interestAction = WebConcertInterestAction(rawValue: action) {
+                } else if let interestAction = WebConcertInterestAction(rawValue: action) {
                     requestInterest(interestAction, payload: payload, replyHandler: replyHandler)
                 } else {
                     replyHandler(Self.errorReply("INVALID_REQUEST"), nil)
@@ -458,6 +639,15 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             )
         }
 
+        func publishInterestChanged(_ count: Int, in webView: WKWebView) {
+            guard page == .concert, publishedInterestChangeCount != count,
+                  isActive, isReady, isEntry(webView.url) else { return }
+            publishedInterestChangeCount = count
+            webView.evaluateJavaScript(
+                "window.dispatchEvent(new CustomEvent('livith:concert', { detail: { event: 'interestChanged', payload: { concertId: \(concertID) } } }));"
+            )
+        }
+
         private func finishComments(_ response: [String: Any]) {
             let reply = commentsReply
             commentsReply = nil
@@ -494,17 +684,24 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
                 guard let raw = payload["title"] as? String, raw.utf16.count <= 500 else { return }
                 let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !value.isEmpty { title = value }
-            case "selectTab":
+            case "selectTab" where page == .concert:
                 guard payload.count == 1, let tab = payload["tab"] as? String else { return }
                 switch tab {
                 case "community": isCommentTabSelected = true
                 case "artistDetail", "concertInfo", "setlist": isCommentTabSelected = false
                 default: break
                 }
-            case "openSetlist":
+            case "openSetlist" where page == .concert:
                 guard payload.count == 2, positiveBridgeInteger(payload["concertId"]) == concertID,
                       let setlistID = positiveBridgeInteger(payload["setlistId"]) else { return }
-                onOpenSetlist(setlistID)
+                onNavigation(.destination(.setlist(setlistID)))
+            case "openMD" where page == .concert:
+                guard payload.count == 1, positiveBridgeInteger(payload["concertId"]) == concertID else { return }
+                onNavigation(.destination(.md))
+            case "openExternal":
+                guard let link = ConcertWebExternalLink(payload: payload),
+                      page == .concert || link.kind == .ticket else { return }
+                onNavigation(.external(link))
             default:
                 break
             }

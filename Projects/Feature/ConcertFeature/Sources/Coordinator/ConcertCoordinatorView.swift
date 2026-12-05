@@ -20,7 +20,8 @@ public struct ConcertCoordinatorView: View {
     private let initialSection: ConcertInfoSection?
     private let onTicketSiteReturn: () -> Void
     #if DEBUG
-    @State private var selectedSetlistID: Int?
+    @State private var webDestination: ConcertWebDestination?
+    @State private var interestChangeCount = 0
     #endif
 
     public init(
@@ -46,12 +47,32 @@ public struct ConcertCoordinatorView: View {
     private var content: some View {
         #if DEBUG
         if ConcertWebPreviewView.isEnabled {
-            ConcertWebPreviewView(concertID: concertID, initialTab: initialTab, initialSection: initialSection) { setlistID in
-                guard selectedSetlistID == nil else { return }
-                selectedSetlistID = setlistID
-            }
-            .navigationDestination(item: $selectedSetlistID) { setlistID in
-                destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
+            ConcertWebPreviewView(
+                concertID: concertID,
+                initialTab: initialTab,
+                initialSection: initialSection,
+                interestChangeCount: interestChangeCount,
+                onInterestChanged: { interestChangeCount += 1 },
+                onOpenDestination: { destination in
+                    guard webDestination == nil else { return }
+                    webDestination = destination
+                }
+            )
+            .navigationDestination(item: $webDestination) { destination in
+                switch destination {
+                case .setlist(let setlistID):
+                    destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
+                case .md:
+                    ConcertWebPreviewView(
+                        concertID: concertID,
+                        initialTab: .concertInfo,
+                        initialSection: nil,
+                        page: .md,
+                        interestChangeCount: 0,
+                        onInterestChanged: {},
+                        onOpenDestination: { _ in }
+                    )
+                }
             }
         } else {
             nativeConcert
