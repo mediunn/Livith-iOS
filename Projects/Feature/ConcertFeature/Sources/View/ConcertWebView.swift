@@ -5,6 +5,7 @@ import UIKit
 import WebKit
 
 import Analytics
+import DIContainer
 import Domain
 import LivithDesignSystem
 
@@ -99,7 +100,6 @@ private struct WebCommentConfirmation {
     let cancel: () -> Void
 }
 
-/// Debug 시뮬레이터에서 로컬 웹 서버의 콘서트·MD 상세를 표시한다.
 struct ConcertWebView: View {
     let concertID: Int
     let initialTab: ConcertTab
@@ -108,6 +108,7 @@ struct ConcertWebView: View {
     let interestChangeCount: Int
     let onInterestChanged: () -> Void
     let onOpenDestination: (ConcertWebDestination) -> Void
+    @Injected private var webConfig: SetlistWebConfig
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var title = ""
@@ -148,6 +149,7 @@ struct ConcertWebView: View {
                     initialTab: initialTab,
                     initialSection: initialSection,
                     page: page,
+                    webConfig: webConfig,
                     communityStore: communityStore,
                     concertStore: concertStore,
                     commentCreationCount: commentCreationCount,
@@ -325,6 +327,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
     let page: ConcertWebPage
+    let webConfig: SetlistWebConfig
     let communityStore: CommunityStore
     let concertStore: ConcertStore
     let commentCreationCount: Int
@@ -342,6 +345,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
             initialTab: initialTab,
             initialSection: initialSection,
             page: page,
+            webConfig: webConfig,
             communityStore: communityStore,
             concertStore: concertStore,
             commentCreationCount: commentCreationCount,
@@ -367,7 +371,13 @@ private struct ConcertWebViewContent: UIViewRepresentable {
         webView.navigationDelegate = coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor(Color.livithColor(.black100))
-        webView.load(URLRequest(url: coordinator.entry))
+        if let entry = coordinator.entry {
+            webView.load(URLRequest(url: entry))
+        } else {
+            Task { @MainActor in
+                failed = true
+            }
+        }
         return webView
     }
 
@@ -391,6 +401,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
         private let initialTab: ConcertTab
         private let initialSection: ConcertInfoSection?
         private let page: ConcertWebPage
+        private let webConfig: SetlistWebConfig
         private let communityStore: CommunityStore
         private let concertStore: ConcertStore
         private let onNavigation: (ConcertWebNavigation) -> Void
@@ -399,7 +410,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
         @Binding private var isCommentTabSelected: Bool
         @Binding private var commentConfirmation: WebCommentConfirmation?
         @Binding private var actionToast: (type: LivithToastType, message: String)?
-        let entry: URL
+        let entry: URL?
         private var isActive = true
         private var isReady = false
         private var publishedCommentCreationCount: Int
@@ -415,6 +426,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
             initialTab: ConcertTab,
             initialSection: ConcertInfoSection?,
             page: ConcertWebPage,
+            webConfig: SetlistWebConfig,
             communityStore: CommunityStore,
             concertStore: ConcertStore,
             commentCreationCount: Int,
@@ -430,6 +442,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
             self.initialTab = initialTab
             self.initialSection = initialSection
             self.page = page
+            self.webConfig = webConfig
             self.communityStore = communityStore
             self.concertStore = concertStore
             self.publishedCommentCreationCount = commentCreationCount
@@ -440,12 +453,12 @@ private struct ConcertWebViewContent: UIViewRepresentable {
             self._isCommentTabSelected = isCommentTabSelected
             self._commentConfirmation = commentConfirmation
             self._actionToast = actionToast
-            self.entry = URL(string: "http://localhost:5173/app/\(page.rawValue)/\(concertID)")!
+            self.entry = webConfig.baseURL?.appendingPathComponent("app/\(page.rawValue)/\(concertID)")
         }
 
         private func isEntry(_ url: URL?) -> Bool {
-            guard let url else { return false }
-            return url.scheme == entry.scheme && url.host == entry.host && url.port == entry.port
+            guard let entry, let url, let scheme = url.scheme, let host = url.host else { return false }
+            return webConfig.allowsOrigin(scheme: scheme, host: host, port: url.port)
                 && url.path == entry.path && url.user == nil && url.password == nil && url.query == nil && url.fragment == nil
         }
 
@@ -453,7 +466,7 @@ private struct ConcertWebViewContent: UIViewRepresentable {
             let frame = message.frameInfo
             let origin = frame.securityOrigin
             return frame.isMainFrame && isEntry(frame.request.url)
-                && origin.protocol == entry.scheme && origin.host == entry.host && origin.port == entry.port
+                && webConfig.allowsOrigin(scheme: origin.protocol, host: origin.host, port: origin.port)
         }
 
         private var tabName: String {

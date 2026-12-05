@@ -20,7 +20,7 @@
 - 팝업/모달/바텀시트/토스트/스낵바는 네이티브다. 예매·제보 링크는 기존 앱 방식, 예매 복귀 안내도 기존 조건을 유지한다.
 - API 왕복은 WKScriptMessageHandlerWithReply, 앱 시작 알림은 별도 이벤트, 분석은 기존 네이티브 Amplitude를 사용한다.
 - 이번 범위 밖: Android, Release 전환, 새 외부 의존성, 토큰 저장/갱신 정책 변경, 캘린더/셋리스트 브리지 교체, 중첩 NavigationStack.
-- 로컬 검증은 웹 개발 서버를 5173번 포트에 실행한 뒤 `Livith-iOS-Dev`를 시뮬레이터에서 실행한다. Debug 시뮬레이터에서는 추가 실행 인자 없이 콘서트·MD 상세 WebView를 사용한다. Debug 실기기와 Release는 기존 네이티브 화면을 쓴다.
+- 웹 배포에서 콘서트·MD 경로를 제공한 뒤 `Livith-iOS-Dev`를 실행한다. Debug 시뮬레이터와 실기기는 추가 실행 인자 없이 셋리스트와 같은 `WEB_BASE_URL`의 앱 전용 경로를 연다. Release는 기존 네이티브 화면을 쓴다.
 - 이 첫 연결은 `ready`의 공연·탭·섹션과 `setHeader`만 처리한다. 인증 API를 열지 않으므로 `apiTimeoutMs`는 후속 인증 작업에 남긴다. 관심·댓글·MD 화면 전환 및 분석은 이 구현으로 완료 처리하지 않는다.
 
 ## 작업 항목

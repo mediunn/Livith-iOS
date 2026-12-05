@@ -19,7 +19,7 @@ public struct ConcertCoordinatorView: View {
     private let initialTab: SegmentedTabBarType.DetailTab
     private let initialSection: ConcertInfoSection?
     private let onTicketSiteReturn: () -> Void
-    #if DEBUG && targetEnvironment(simulator)
+    #if DEBUG
     @State private var webDestination: ConcertWebDestination?
     @State private var interestChangeCount = 0
     #endif
@@ -45,7 +45,7 @@ public struct ConcertCoordinatorView: View {
 
     @ViewBuilder
     private var content: some View {
-        #if DEBUG && targetEnvironment(simulator)
+        #if DEBUG
         ConcertWebView(
             concertID: concertID,
             initialTab: initialTab,
