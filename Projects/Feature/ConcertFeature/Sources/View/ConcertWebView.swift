@@ -99,16 +99,8 @@ private struct WebCommentConfirmation {
     let cancel: () -> Void
 }
 
-/// 로컬 웹 #428의 콘서트 상세 연결을 검증하는 동안에만 활성화한다.
+/// Debug 시뮬레이터에서 로컬 웹 서버의 콘서트·MD 상세를 표시한다.
 struct ConcertWebView: View {
-    static var isEnabled: Bool {
-        #if targetEnvironment(simulator)
-        ProcessInfo.processInfo.arguments.contains("-LivithConcertWebViewPreview")
-        #else
-        false
-        #endif
-    }
-
     let concertID: Int
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
@@ -448,7 +440,6 @@ private struct ConcertWebViewContent: UIViewRepresentable {
             self._isCommentTabSelected = isCommentTabSelected
             self._commentConfirmation = commentConfirmation
             self._actionToast = actionToast
-            // 이 프리뷰는 시뮬레이터의 로컬 웹 서버만 사용한다. 배포 URL과 기존 설정은 건드리지 않는다.
             self.entry = URL(string: "http://localhost:5173/app/\(page.rawValue)/\(concertID)")!
         }
 

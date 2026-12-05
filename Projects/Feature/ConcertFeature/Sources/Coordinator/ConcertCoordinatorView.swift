@@ -19,7 +19,7 @@ public struct ConcertCoordinatorView: View {
     private let initialTab: SegmentedTabBarType.DetailTab
     private let initialSection: ConcertInfoSection?
     private let onTicketSiteReturn: () -> Void
-    #if DEBUG
+    #if DEBUG && targetEnvironment(simulator)
     @State private var webDestination: ConcertWebDestination?
     @State private var interestChangeCount = 0
     #endif
@@ -45,37 +45,33 @@ public struct ConcertCoordinatorView: View {
 
     @ViewBuilder
     private var content: some View {
-        #if DEBUG
-        if ConcertWebView.isEnabled {
-            ConcertWebView(
-                concertID: concertID,
-                initialTab: initialTab,
-                initialSection: initialSection,
-                interestChangeCount: interestChangeCount,
-                onInterestChanged: { interestChangeCount += 1 },
-                onOpenDestination: { destination in
-                    guard webDestination == nil else { return }
-                    webDestination = destination
-                }
-            )
-            .navigationDestination(item: $webDestination) { destination in
-                switch destination {
-                case .setlist(let setlistID):
-                    destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
-                case .md:
-                    ConcertWebView(
-                        concertID: concertID,
-                        initialTab: .concertInfo,
-                        initialSection: nil,
-                        page: .md,
-                        interestChangeCount: 0,
-                        onInterestChanged: {},
-                        onOpenDestination: { _ in }
-                    )
-                }
+        #if DEBUG && targetEnvironment(simulator)
+        ConcertWebView(
+            concertID: concertID,
+            initialTab: initialTab,
+            initialSection: initialSection,
+            interestChangeCount: interestChangeCount,
+            onInterestChanged: { interestChangeCount += 1 },
+            onOpenDestination: { destination in
+                guard webDestination == nil else { return }
+                webDestination = destination
             }
-        } else {
-            nativeConcert
+        )
+        .navigationDestination(item: $webDestination) { destination in
+            switch destination {
+            case .setlist(let setlistID):
+                destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
+            case .md:
+                ConcertWebView(
+                    concertID: concertID,
+                    initialTab: .concertInfo,
+                    initialSection: nil,
+                    page: .md,
+                    interestChangeCount: 0,
+                    onInterestChanged: {},
+                    onOpenDestination: { _ in }
+                )
+            }
         }
         #else
         nativeConcert
