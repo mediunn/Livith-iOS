@@ -19,6 +19,9 @@ public struct ConcertCoordinatorView: View {
     private let initialTab: SegmentedTabBarType.DetailTab
     private let initialSection: ConcertInfoSection?
     private let onTicketSiteReturn: () -> Void
+    #if DEBUG
+    @State private var selectedSetlistID: Int?
+    #endif
 
     public init(
         concertID: Int,
@@ -43,7 +46,13 @@ public struct ConcertCoordinatorView: View {
     private var content: some View {
         #if DEBUG
         if ConcertWebPreviewView.isEnabled {
-            ConcertWebPreviewView(concertID: concertID, initialTab: initialTab, initialSection: initialSection)
+            ConcertWebPreviewView(concertID: concertID, initialTab: initialTab, initialSection: initialSection) { setlistID in
+                guard selectedSetlistID == nil else { return }
+                selectedSetlistID = setlistID
+            }
+            .navigationDestination(item: $selectedSetlistID) { setlistID in
+                destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
+            }
         } else {
             nativeConcert
         }
