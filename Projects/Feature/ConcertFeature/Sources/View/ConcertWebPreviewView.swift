@@ -4,6 +4,7 @@ import SwiftUI
 import UIKit
 import WebKit
 
+import Analytics
 import Domain
 import LivithDesignSystem
 
@@ -15,6 +16,21 @@ enum ConcertWebPage: String {
 enum ConcertWebDestination: Hashable {
     case setlist(Int)
     case md
+}
+
+private extension AmplitudeService.ClickEvent {
+    init?(concertWebPayload payload: [String: Any]) {
+        guard payload.count == 1, let name = payload["name"] as? String,
+              let event = Self(rawValue: name) else { return nil }
+
+        switch event {
+        case .interestConcertDetail, .artistDetailSegment, .concertDetailSegment, .setlistSegmentDetail,
+             .reportArtistInfo, .reportFanTips, .reportConcertInfo, .reportSchedule, .reportSetlistSection, .setlistCell:
+            self = event
+        default:
+            return nil
+        }
+    }
 }
 
 private struct ConcertWebExternalLink: Identifiable {
@@ -691,6 +707,9 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
                 case "artistDetail", "concertInfo", "setlist": isCommentTabSelected = false
                 default: break
                 }
+            case "track" where page == .concert:
+                guard let event = AmplitudeService.ClickEvent(concertWebPayload: payload) else { return }
+                AmplitudeService.shared.trackEvent(tag: .click(event))
             case "openSetlist" where page == .concert:
                 guard payload.count == 2, positiveBridgeInteger(payload["concertId"]) == concertID,
                       let setlistID = positiveBridgeInteger(payload["setlistId"]) else { return }
