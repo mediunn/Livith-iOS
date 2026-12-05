@@ -100,7 +100,7 @@ private struct WebCommentConfirmation {
 }
 
 /// 로컬 웹 #428의 콘서트 상세 연결을 검증하는 동안에만 활성화한다.
-struct ConcertWebPreviewView: View {
+struct ConcertWebView: View {
     static var isEnabled: Bool {
         #if targetEnvironment(simulator)
         ProcessInfo.processInfo.arguments.contains("-LivithConcertWebViewPreview")
@@ -151,7 +151,7 @@ struct ConcertWebPreviewView: View {
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ConcertWebPreviewContent(
+                ConcertWebViewContent(
                     concertID: concertID,
                     initialTab: initialTab,
                     initialSection: initialSection,
@@ -328,7 +328,7 @@ struct ConcertWebPreviewView: View {
     }
 }
 
-private struct ConcertWebPreviewContent: UIViewRepresentable {
+private struct ConcertWebViewContent: UIViewRepresentable {
     let concertID: Int
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
