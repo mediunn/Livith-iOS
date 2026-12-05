@@ -26,6 +26,7 @@ struct ConcertWebPreviewView: View {
     let concertID: Int
     let initialTab: ConcertTab
     let initialSection: ConcertInfoSection?
+    let onOpenSetlist: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var failed = false
@@ -61,6 +62,7 @@ struct ConcertWebPreviewView: View {
                     initialSection: initialSection,
                     communityStore: communityStore,
                     commentCreationCount: commentCreationCount,
+                    onOpenSetlist: onOpenSetlist,
                     title: $title,
                     failed: $failed,
                     isCommentTabSelected: $isCommentTabSelected,
@@ -154,6 +156,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
     let initialSection: ConcertInfoSection?
     let communityStore: CommunityStore
     let commentCreationCount: Int
+    let onOpenSetlist: (Int) -> Void
     @Binding var title: String
     @Binding var failed: Bool
     @Binding var isCommentTabSelected: Bool
@@ -167,6 +170,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             initialSection: initialSection,
             communityStore: communityStore,
             commentCreationCount: commentCreationCount,
+            onOpenSetlist: onOpenSetlist,
             title: $title,
             failed: $failed,
             isCommentTabSelected: $isCommentTabSelected,
@@ -210,6 +214,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
         private let initialTab: ConcertTab
         private let initialSection: ConcertInfoSection?
         private let communityStore: CommunityStore
+        private let onOpenSetlist: (Int) -> Void
         @Binding private var title: String
         @Binding private var failed: Bool
         @Binding private var isCommentTabSelected: Bool
@@ -232,6 +237,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             initialSection: ConcertInfoSection?,
             communityStore: CommunityStore,
             commentCreationCount: Int,
+            onOpenSetlist: @escaping (Int) -> Void,
             title: Binding<String>,
             failed: Binding<Bool>,
             isCommentTabSelected: Binding<Bool>,
@@ -243,6 +249,7 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
             self.initialSection = initialSection
             self.communityStore = communityStore
             self.publishedCommentCreationCount = commentCreationCount
+            self.onOpenSetlist = onOpenSetlist
             self._title = title
             self._failed = failed
             self._isCommentTabSelected = isCommentTabSelected
@@ -494,6 +501,10 @@ private struct ConcertWebPreviewContent: UIViewRepresentable {
                 case "artistDetail", "concertInfo", "setlist": isCommentTabSelected = false
                 default: break
                 }
+            case "openSetlist":
+                guard payload.count == 2, positiveBridgeInteger(payload["concertId"]) == concertID,
+                      let setlistID = positiveBridgeInteger(payload["setlistId"]) else { return }
+                onOpenSetlist(setlistID)
             default:
                 break
             }
