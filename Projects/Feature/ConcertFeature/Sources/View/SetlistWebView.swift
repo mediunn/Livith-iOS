@@ -26,14 +26,12 @@ struct SetlistWebView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var loadFailed = false
     @State private var pendingSong: SelectedSong?
-    @State private var headerTitle: String?
+    @State private var headerTitle = ""
 
     var body: some View {
         VStack(spacing: 0) {
-            if headerTitle != nil || loadFailed {
-                LivithNavigationView(type: .back(title: headerTitle ?? "셋리스트", onBack: { dismiss() }))
-                    .padding(.horizontal, 16)
-            }
+            LivithNavigationView(type: .back(title: headerTitle, onBack: { dismiss() }))
+                .padding(.horizontal, 16)
             ZStack {
                 Color.livithColor(.black100).ignoresSafeArea()
                 SetlistWebContent(
