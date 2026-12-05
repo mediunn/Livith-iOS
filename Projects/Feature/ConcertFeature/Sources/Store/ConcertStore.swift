@@ -85,6 +85,9 @@ public final class ConcertStore: ObservableObject {
     // MARK: - Property
 
     private var fetchTask: Task<Void, Never>?
+    #if DEBUG
+    @MainActor private var isWebInterestRequestInProgress = false
+    #endif
     @Published private(set) var state = ConcertState()
 
     @Injected private var repository: ConcertDetailRepository
@@ -267,6 +270,26 @@ enum WebConcertInterestAction: String {
 extension ConcertStore {
     @MainActor
     func send(_ action: WebConcertInterestAction, concertID: Int) async throws(UserError) -> Bool {
+        guard !isWebInterestRequestInProgress else { throw .invalidRequest }
+        isWebInterestRequestInProgress = true
+        defer { isWebInterestRequestInProgress = false }
+        return try await performWebInterestRequest(action, concertID: concertID)
+    }
+
+    @MainActor
+    func toggleWebInterest(concertID: Int) async throws(UserError) -> Bool {
+        guard !isWebInterestRequestInProgress else { throw .invalidRequest }
+        isWebInterestRequestInProgress = true
+        defer { isWebInterestRequestInProgress = false }
+        let isInterested = try await performWebInterestRequest(.get, concertID: concertID)
+        guard !Task.isCancelled else { throw .cancelled }
+        return try await performWebInterestRequest(isInterested ? .remove : .add, concertID: concertID)
+    }
+}
+
+private extension ConcertStore {
+    @MainActor
+    func performWebInterestRequest(_ action: WebConcertInterestAction, concertID: Int) async throws(UserError) -> Bool {
         switch action {
         case .get:
             return try await interestConcertRepository.checkInterestedConcert(id: concertID)
