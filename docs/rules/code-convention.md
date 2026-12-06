@@ -39,7 +39,7 @@
 - 고정된 date strategy 등 동일한 설정을 가진 `JSONEncoder`, `JSONDecoder`는 actor 또는 struct의 private 프로퍼티로 재사용한다.
 
 ### Naming
-- 배열, 목록, 선택된 항목 모음처럼 순서가 있는 컬렉션 이름은 단순 복수형 `s` 접미사보다 `List` 접미사를 우선 사용한다.
+- 새로 작성하거나 이름을 바꾸는 순서 있는 컬렉션의 이름은 단수 명사에 `List`를 붙인다.
 - 새 내부 API 이름을 만들 때는 `concertList`, `selectedConcertIDList`, `recommendedKeywordList`처럼 목록 성격이 바로 드러나게 작성한다.
 - 함수 파라미터, 프로퍼티, 로컬 변수 모두 같은 기준으로 맞춘다.
 
