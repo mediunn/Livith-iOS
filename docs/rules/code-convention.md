@@ -39,12 +39,14 @@
 - 고정된 date strategy 등 동일한 설정을 가진 `JSONEncoder`, `JSONDecoder`는 actor 또는 struct의 private 프로퍼티로 재사용한다.
 
 ### Naming
-- 배열, 목록, 선택된 항목 모음처럼 순서가 있는 컬렉션 이름은 단순 복수형 `s` 접미사보다 `List` 접미사를 우선 사용한다.
+- 새로 작성하거나 이름을 바꾸는 순서 있는 컬렉션의 이름은 단수 명사에 `List`를 붙인다.
 - 새 내부 API 이름을 만들 때는 `concertList`, `selectedConcertIDList`, `recommendedKeywordList`처럼 목록 성격이 바로 드러나게 작성한다.
 - 함수 파라미터, 프로퍼티, 로컬 변수 모두 같은 기준으로 맞춘다.
 
 ### MARK
 - `MARK 섹션`은 항상 `// MARK: - 섹션명` 형식으로만 쓴다.
+- `MARK` 주석의 위아래에 빈 줄을 하나씩 둔다.
+- 파일에 최상위 타입 선언이 3개 이상이면 각 선언 위에 `// MARK: - 타입명`을 붙인다. `extension`과 중첩 타입은 개수에서 제외한다.
 - `MARK 템플릿 적용 파일`에서 `필요한 MARK 섹션`이 3개 이상이면 `MARK 섹션`을 쓴다.
 - `MARK 템플릿 적용 파일`의 `MARK 섹션` 이름과 순서는 `docs/templates/mark-template.md`를 그대로 따른다.
 - 기존 `MARK 템플릿 적용 파일`을 수정하면서 `MARK 섹션`을 함께 수정할 때는 템플릿 이름으로 맞춘다.
@@ -67,6 +69,7 @@
 ### Control Flow
 - `조기 종료 조건`은 `if`보다 `guard`를 우선 사용한다.
 - 실패 조건, nil 검사, 타입 캐스팅 실패, 빈 값 검사는 함수 초반 `guard`로 먼저 정리한다.
+- `guard` 조건식이 두 줄 이상이면 `else`를 다음 줄에 쓰고 `guard`와 같은 깊이로 들여쓴다.
 - 조건 분기가 늘어날 때는 조기 반환과 보조 메서드 분리로 중첩을 줄인다.
 
 ## Don't

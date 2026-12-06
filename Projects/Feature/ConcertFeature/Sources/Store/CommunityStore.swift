@@ -244,25 +244,24 @@ private extension CommunityStore {
     }
 
     @MainActor
-    func submitComment(concertID: Int? = nil, onCreated: (() -> Void)? = nil) {
+    func submitComment() {
         guard !state.isSubmitting, let content = try? ConcertCommentContent(state.commentText) else { return }
 
-        let submittedConcertID = concertID ?? state.concertID
+        let concertID = state.concertID
         submitTask?.cancel()
         send(._setSubmitting(true))
 
         submitTask = Task { @MainActor in
             do {
                 let comment = try await repository.createComment(
-                    concertID: submittedConcertID,
+                    concertID: concertID,
                     content: content
                 )
                 guard !Task.isCancelled else { return }
-                if onCreated == nil { send(._addComment(comment)) }
+                send(._addComment(comment))
                 send(._setCommentText(""))
                 send(._setSubmitting(false))
                 send(._setToast(.success(Constants.submitSuccessMessage)))
-                onCreated?()
             } catch {
                 guard !Task.isCancelled else { return }
                 send(._setSubmitting(false))
@@ -302,77 +301,3 @@ private extension CommunityStore {
         }
     }
 }
-
-#if DEBUG
-enum WebCommentAction: String {
-    case delete = "deleteComment"
-    case report = "reportComment"
-}
-
-enum WebCommentInputIntent {
-    case submit(concertID: Int, onCreated: () -> Void)
-    case cancelSubmission
-}
-
-struct WebCommentPageRequest {
-    let concertID: Int
-    let cursor: (createdAt: String, id: Int)?
-    let size: Int
-}
-
-extension CommunityStore {
-    @MainActor
-    func send(_ intent: WebCommentInputIntent) {
-        switch intent {
-        case .submit(let concertID, let onCreated):
-            submitComment(concertID: concertID, onCreated: onCreated)
-        case .cancelSubmission:
-            guard state.isSubmitting else { return }
-            submitTask?.cancel()
-            send(._setSubmitting(false))
-        }
-    }
-
-    @MainActor
-    func send(_ action: WebCommentAction, commentID: Int, reason: String) async throws {
-        try Task<Never, Never>.checkCancellation()
-
-        switch action {
-        case .delete:
-            try await repository.deleteComment(commentID: commentID)
-        case .report:
-            guard reason.count <= 200 else { throw CommentError.reportReasonTooLong }
-            try await repository.reportComment(commentID: commentID, content: reason)
-        }
-
-        try Task<Never, Never>.checkCancellation()
-    }
-
-    @MainActor
-    func send(_ request: WebCommentPageRequest) async throws -> [String: Any] {
-        let user = try await userRepository.fetchUser()
-        try Task<Never, Never>.checkCancellation()
-
-        let page = try await repository.fetchConcertComments(
-            concertID: request.concertID,
-            cursor: request.cursor,
-            size: request.size
-        )
-        try Task<Never, Never>.checkCancellation()
-
-        let comments: [[String: Any]] = page.comments.map { comment in
-            [
-                "id": comment.id,
-                "nickname": comment.writer,
-                "content": comment.content,
-                "createdAt": DateFormatterService.string(from: comment.createdAt, type: .iso8601),
-                "isMine": comment.userID == user.id
-            ]
-        }
-        let cursor: Any = page.cursor.map { cursor -> Any in
-            ["createdAt": cursor.createdAt, "id": cursor.id]
-        } ?? NSNull()
-        return ["data": comments, "cursor": cursor, "totalCount": page.totalCount]
-    }
-}
-#endif

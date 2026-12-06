@@ -19,10 +19,6 @@ public struct ConcertCoordinatorView: View {
     private let initialTab: SegmentedTabBarType.DetailTab
     private let initialSection: ConcertInfoSection?
     private let onTicketSiteReturn: () -> Void
-    #if DEBUG
-    @State private var webDestination: ConcertWebDestination?
-    @State private var interestChangeCount = 0
-    #endif
 
     public init(
         concertID: Int,
@@ -37,54 +33,15 @@ public struct ConcertCoordinatorView: View {
     }
 
     public var body: some View {
-        content
-            .navigationDestination(for: ConcertRoute.self) { route in
-                destinationView(for: route)
-            }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        #if DEBUG
-        ConcertWebView(
-            concertID: concertID,
-            initialTab: initialTab,
-            initialSection: initialSection,
-            interestChangeCount: interestChangeCount,
-            onInterestChanged: { interestChangeCount += 1 },
-            onOpenDestination: { destination in
-                guard webDestination == nil else { return }
-                webDestination = destination
-            }
-        )
-        .navigationDestination(item: $webDestination) { destination in
-            switch destination {
-            case .setlist(let setlistID):
-                destinationView(for: .setlistDetail(concertID: concertID, setlistID: setlistID))
-            case .md:
-                ConcertWebView(
-                    concertID: concertID,
-                    initialTab: .concertInfo,
-                    initialSection: nil,
-                    page: .md,
-                    interestChangeCount: 0,
-                    onInterestChanged: {},
-                    onOpenDestination: { _ in }
-                )
-            }
-        }
-        #else
-        nativeConcert
-        #endif
-    }
-
-    private var nativeConcert: some View {
         ConcertView(
             concertID: concertID,
             initialTab: initialTab,
             initialSection: initialSection,
             onTicketSiteReturn: onTicketSiteReturn
         )
+        .navigationDestination(for: ConcertRoute.self) { route in
+            destinationView(for: route)
+        }
     }
 
     @ViewBuilder
@@ -105,12 +62,17 @@ public struct ConcertCoordinatorView: View {
                 setlistID: setlistID,
                 songTitle: songTitle
             )
+        #if DEBUG
+        case .merchandiseDetail:
+            MerchandiseDetailWebView(concertID: concertID)
+        #else
         case .merchandiseDetail(let merchandiseList, let ticketingOfficeURL):
             MerchandiseDetailView(
                 merchandiseList: merchandiseList,
                 ticketingOfficeURL: ticketingOfficeURL,
                 onTicketSiteReturn: onTicketSiteReturn
             )
+        #endif
         case .detail:
             EmptyView()
         }
