@@ -35,7 +35,7 @@ A trivial edit changes no execution behavior: documentation typos, broken docume
 - Verify against the latest agreed goal/scope and criteria. A completed sub-plan does not by itself complete an issue. Report failures, skipped checks and pending manual confirmation separately; do not call them success.
 - Update the PR description after follow-up changes. Describe the final implementation, not a file inventory or work diary.
 - UI appearance changes include after screenshots and before screenshots when comparison is needed. Gesture, scroll, keyboard or animation changes include video/GIF and device/environment details.
-- Every PR description, including trivial and documentation changes, must include at least one Mermaid diagram in a fenced `mermaid` block. Choose any diagram type that shows an actual part of the change, such as a flow, before-and-after comparison, or verification path.
+- Every PR description, including trivial and documentation changes, must include at least one diagram in a fenced `mermaid` block. Choose the diagram type that best explains the change to reviewers.
 - Complete the required archive cycle in [plan.md](plan.md) before opening a PR.
 - Ordinary work uses a **merge commit**, preserving work commits; do not squash or rebase-merge ordinary PRs. The solo maintainer needs no external reviewer approval. Merge/deploy still require user authorization.
 - Delete the remote work branch after an authorized successful merge. Follow platform-specific release branch lifetime rules.
