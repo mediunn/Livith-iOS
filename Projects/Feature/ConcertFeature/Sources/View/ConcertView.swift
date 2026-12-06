@@ -115,16 +115,9 @@ public struct ConcertView: View {
         .overlay { ticketReturnBannerOverlay }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: store.state.showTicketReturnBanner)
         .onAppear {
-            #if DEBUG
-            let shouldApplyInitialSelection = store.state.concertID != concertID
-            #else
-            let shouldApplyInitialSelection = true
-            #endif
             store.send(.onAppear(concertID: concertID))
-            if shouldApplyInitialSelection {
-                store.send(.tabSelected(initialTab))
-                store.send(.sectionSelected(initialSection))
-            }
+            store.send(.tabSelected(initialTab))
+            store.send(.sectionSelected(initialSection))
             communityStore.send(.onAppear(concertID: concertID))
         }
     }
