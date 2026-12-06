@@ -42,8 +42,8 @@ struct MerchandiseDetailWebView: View {
 // MARK: - MerchandiseBridgeChannel
 
 private enum MerchandiseBridgeChannel {
-    static let request = "concertBridge"
-    static let event = "concertEvents"
+    static let request = "mdBridge"
+    static let event = "mdEvents"
 }
 
 // MARK: - MerchandiseWebContent
