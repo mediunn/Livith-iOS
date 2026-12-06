@@ -362,7 +362,6 @@ private struct ConcertWebViewContent: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let coordinator = context.coordinator
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
         configuration.userContentController.addScriptMessageHandler(
             coordinator, contentWorld: .page, name: "concertBridge"
         )
