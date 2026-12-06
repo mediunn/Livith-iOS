@@ -127,7 +127,7 @@ private struct MerchandiseWebContent: UIViewRepresentable {
             }
 
             isReady = true
-            let data: [String: Any] = ["concertId": concertID, "initialTab": "concertInfo", "initialSection": NSNull()]
+            let data = ["concertId": concertID]
             replyHandler(["status": "success", "data": data], nil)
         }
 
