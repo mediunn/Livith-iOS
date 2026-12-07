@@ -3,7 +3,6 @@
 //  ConcertFeature
 //
 
-#if DEBUG
 import SwiftUI
 import UIKit
 import WebKit
@@ -212,4 +211,3 @@ private extension MerchandiseWebContent.Coordinator {
         return parts.url
     }
 }
-#endif
