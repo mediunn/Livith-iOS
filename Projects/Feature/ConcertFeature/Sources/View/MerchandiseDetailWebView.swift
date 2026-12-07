@@ -8,16 +8,17 @@ import SwiftUI
 import UIKit
 import WebKit
 
-import DIContainer
 import LivithDesignSystem
+import LivithWebView
 
 // MARK: - MerchandiseDetailWebView
 
 struct MerchandiseDetailWebView: View {
     let concertID: Int
 
-    @Injected private var webConfig: SetlistWebConfig
+    @Environment(\.webConfig) private var webConfig
     @Environment(\.dismiss) private var dismiss
+
     @State private var didFailToLoad = false
 
     var body: some View {
@@ -50,7 +51,7 @@ private enum MerchandiseBridgeChannel {
 
 private struct MerchandiseWebContent: UIViewRepresentable {
     let concertID: Int
-    let webConfig: SetlistWebConfig
+    let webConfig: WebConfig
     @Binding var didFailToLoad: Bool
 
     func makeCoordinator() -> Coordinator {
@@ -96,12 +97,12 @@ private struct MerchandiseWebContent: UIViewRepresentable {
         let entry: URL?
 
         private let concertID: Int
-        private let webConfig: SetlistWebConfig
+        private let webConfig: WebConfig
         @Binding private var didFailToLoad: Bool
         private var isActive = true
         private var isReady = false
 
-        init(concertID: Int, webConfig: SetlistWebConfig, didFailToLoad: Binding<Bool>) {
+        init(concertID: Int, webConfig: WebConfig, didFailToLoad: Binding<Bool>) {
             self.concertID = concertID
             self.webConfig = webConfig
             self._didFailToLoad = didFailToLoad

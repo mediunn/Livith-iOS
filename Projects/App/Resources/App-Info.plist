@@ -53,8 +53,6 @@
 	<true/>
 	<key>BASE_URL</key>
 	<string>$(BASE_URL)</string>
-	<key>CALENDAR_WEB_URL</key>
-	<string>$(CALENDAR_WEB_URL)</string>
 	<key>WEB_BASE_URL</key>
 	<string>$(WEB_BASE_URL)</string>
 	<key>NATIVE_APP_KEY</key>

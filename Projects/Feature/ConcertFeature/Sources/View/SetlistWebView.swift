@@ -8,22 +8,26 @@ import SwiftUI
 import WebKit
 
 import Analytics
-import DIContainer
 import LivithDesignSystem
+import LivithWebView
 import SongFeature
+
+// MARK: - SelectedSong
 
 private struct SelectedSong: Hashable {
     let id: Int
     let title: String
 }
 
+// MARK: - SetlistWebView
+
 struct SetlistWebView: View {
     let concertID: Int
     let setlistID: Int
 
-    @Injected private var webConfig: SetlistWebConfig
-
+    @Environment(\.webConfig) private var webConfig
     @Environment(\.dismiss) private var dismiss
+
     @State private var loadFailed = false
     @State private var pendingSong: SelectedSong?
     @State private var headerTitle = ""
@@ -60,17 +64,25 @@ struct SetlistWebView: View {
     }
 }
 
+// MARK: - SetlistWebContent
+
 private struct SetlistWebContent: UIViewRepresentable {
     let concertID: Int
     let setlistID: Int
-    let webConfig: SetlistWebConfig
+    let webConfig: WebConfig
     @Binding var loadFailed: Bool
     let onClose: () -> Void
     let onSongTap: (SelectedSong) -> Void
     let onHeaderTitle: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(webConfig: webConfig, loadFailed: $loadFailed, onClose: onClose, onSongTap: onSongTap, onHeaderTitle: onHeaderTitle)
+        Coordinator(
+            webConfig: webConfig,
+            loadFailed: $loadFailed,
+            onClose: onClose,
+            onSongTap: onSongTap,
+            onHeaderTitle: onHeaderTitle
+        )
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -85,11 +97,13 @@ private struct SetlistWebContent: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor(Color.livithColor(.black100))
-        if let url = webConfig.setlistURL(concertID: concertID, setlistID: setlistID) {
-            webView.load(URLRequest(url: url))
-        } else {
+
+        guard let url = webConfig.baseURL?.appendingPathComponent("app/setlist/\(setlistID)/\(concertID)") else {
             DispatchQueue.main.async { loadFailed = true }
+            return webView
         }
+
+        webView.load(URLRequest(url: url))
         return webView
     }
 
@@ -103,14 +117,20 @@ private struct SetlistWebContent: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, UIScrollViewDelegate, WKNavigationDelegate, WKScriptMessageHandler {
-        private let webConfig: SetlistWebConfig
+        private let webConfig: WebConfig
         private var hasPendingReportTap = false
         @Binding private var loadFailed: Bool
         private let onClose: () -> Void
         private let onSongTap: (SelectedSong) -> Void
         private let onHeaderTitle: (String) -> Void
 
-        init(webConfig: SetlistWebConfig, loadFailed: Binding<Bool>, onClose: @escaping () -> Void, onSongTap: @escaping (SelectedSong) -> Void, onHeaderTitle: @escaping (String) -> Void) {
+        init(
+            webConfig: WebConfig,
+            loadFailed: Binding<Bool>,
+            onClose: @escaping () -> Void,
+            onSongTap: @escaping (SelectedSong) -> Void,
+            onHeaderTitle: @escaping (String) -> Void
+        ) {
             self.webConfig = webConfig
             self._loadFailed = loadFailed
             self.onClose = onClose
@@ -122,21 +142,25 @@ private struct SetlistWebContent: UIViewRepresentable {
             guard (message.name == "setlistWebView" || message.name == "setlistNativeNavigation" || message.name == "setlistNativeHeader"),
                   message.frameInfo.isMainFrame,
                   webConfig.allowsOrigin(
-                    scheme: message.frameInfo.securityOrigin.protocol,
-                    host: message.frameInfo.securityOrigin.host,
-                    port: message.frameInfo.securityOrigin.port
-                  ) else { return }
+                      scheme: message.frameInfo.securityOrigin.protocol,
+                      host: message.frameInfo.securityOrigin.host,
+                      port: message.frameInfo.securityOrigin.port
+                  )
+            else { return }
 
             if message.name == "setlistNativeHeader" {
                 guard let body = message.body as? [String: Any],
-                      let title = body["title"] as? String, title.count <= 500 else { return }
+                      let title = body["title"] as? String,
+                      title.count <= 500
+                else { return }
                 onHeaderTitle(title)
                 return
             }
 
             if message.name == "setlistNativeNavigation" {
                 guard let body = message.body as? [String: Any],
-                      let type = body["type"] as? String else { return }
+                      let type = body["type"] as? String
+                else { return }
                 if type == "openSong",
                           let value = body["songId"] as? NSNumber,
                           CFGetTypeID(value) != CFBooleanGetTypeID(),
@@ -153,7 +177,8 @@ private struct SetlistWebContent: UIViewRepresentable {
             }
 
             guard let body = message.body as? [String: Any],
-                  let type = body["type"] as? String else { return }
+                  let type = body["type"] as? String
+            else { return }
 
             let toggle: AmplitudeService.ToggleEvent
             switch type {
@@ -181,7 +206,8 @@ private struct SetlistWebContent: UIViewRepresentable {
             }
 
             guard let isOn = body["isOn"] as? NSNumber,
-                  CFGetTypeID(isOn) == CFBooleanGetTypeID() else { return }
+                  CFGetTypeID(isOn) == CFBooleanGetTypeID()
+            else { return }
             AmplitudeService.shared.trackEvent(tag: .toggle(toggle, isOn: isOn.boolValue))
         }
 
@@ -192,7 +218,8 @@ private struct SetlistWebContent: UIViewRepresentable {
             }
             guard let scheme = url.scheme,
                   scheme == "https" || scheme == "http",
-                  let host = url.host else {
+                  let host = url.host
+            else {
                 decisionHandler(.cancel)
                 return
             }

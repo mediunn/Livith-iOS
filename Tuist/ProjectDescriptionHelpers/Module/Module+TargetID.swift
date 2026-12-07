@@ -125,6 +125,8 @@ private extension TargetID {
             return ["DisplaySupport/Tests/**"]
         case .designSystem:
             return ["LivithDesignSystem/Sources/**"]
+        case .webView:
+            return ["LivithWebView/Sources/**"]
         }
     }
 }
