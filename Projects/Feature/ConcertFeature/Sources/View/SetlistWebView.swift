@@ -81,6 +81,7 @@ private struct SetlistWebContent: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = controller
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.scrollView.delegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor(Color.livithColor(.black100))
@@ -101,7 +102,7 @@ private struct SetlistWebContent: UIViewRepresentable {
         webView.navigationDelegate = nil
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, UIScrollViewDelegate, WKNavigationDelegate, WKScriptMessageHandler {
         private let webConfig: SetlistWebConfig
         private var hasPendingReportTap = false
         @Binding private var loadFailed: Bool
@@ -209,6 +210,10 @@ private struct SetlistWebContent: UIViewRepresentable {
                 return
             }
             decisionHandler(.allow)
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            scrollView.pinchGestureRecognizer?.isEnabled = false
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

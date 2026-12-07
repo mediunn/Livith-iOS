@@ -66,6 +66,7 @@ private struct MerchandiseWebContent: UIViewRepresentable {
         configuration.userContentController.add(coordinator, name: MerchandiseBridgeChannel.event)
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.scrollView.delegate = coordinator
         webView.navigationDelegate = coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor(Color.livithColor(.black100))
@@ -91,7 +92,7 @@ private struct MerchandiseWebContent: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
+    final class Coordinator: NSObject, UIScrollViewDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
         let entry: URL?
 
         private let concertID: Int
@@ -162,6 +163,10 @@ private struct MerchandiseWebContent: UIViewRepresentable {
             } else {
                 decisionHandler(.allow)
             }
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            scrollView.pinchGestureRecognizer?.isEnabled = false
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

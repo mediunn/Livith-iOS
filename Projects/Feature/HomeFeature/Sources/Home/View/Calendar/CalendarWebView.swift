@@ -45,6 +45,7 @@ struct CalendarWebView: UIViewRepresentable {
         configuration.userContentController = userContentController
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.scrollView.delegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor(Color.livithColor(.black100))
@@ -89,7 +90,7 @@ struct CalendarWebView: UIViewRepresentable {
 // MARK: - Coordinator
 
 extension CalendarWebView {
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, UIScrollViewDelegate, WKNavigationDelegate, WKScriptMessageHandler {
         var onDateSelected: (Date) -> Void
         var onMonthChanged: (String, String) -> Void
         let loadSession = CalendarWebLoadSession()
@@ -101,6 +102,10 @@ extension CalendarWebView {
         ) {
             self.onDateSelected = onDateSelected
             self.onMonthChanged = onMonthChanged
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            scrollView.pinchGestureRecognizer?.isEnabled = false
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
