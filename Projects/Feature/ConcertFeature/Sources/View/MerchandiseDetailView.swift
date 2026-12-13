@@ -58,6 +58,8 @@ struct MerchandiseDetailView: View {
         }
         .padding(.horizontal, 16)
         .background(Color.livithColor(.black100).ignoresSafeArea())
+        .navigationBarBackButtonHidden()
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(
             isPresented: $isTicketSheetPresented,
             onDismiss: { onTicketSiteReturn() }
