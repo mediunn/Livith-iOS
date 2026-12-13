@@ -47,7 +47,7 @@
   - 셸 테스트는 "`homeAppear`는 알림 수만 조회한다"로 축소.
   - 구 `testStaleUserDoesNotApplySectionsAfterUserFailure` 삭제(시나리오 소멸, 신규 실패 테스트로 대체).
   - 실패 후 복구 테스트를 onRefresh 방식(`testOnRefreshRecoversHomeSectionLoadAfterUserFailure`)으로 교체.
-- [x] 검증 후 기존 archive(`docs/archives/LIVD-478-home-single-store.md`)에 추가 기록
+- [x] 검증 후 기존 archive(`docs/archive/LIVD-478-home-single-store.md`)에 추가 기록
 - [x] 4번 A안 (`preservesRecommendations` 플래그로 nil user 새로고침 시 추천·배너 보존)
 
 ## 영향 범위

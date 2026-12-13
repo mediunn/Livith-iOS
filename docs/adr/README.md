@@ -9,4 +9,4 @@
 
 [작성 규칙](../rules/adr.md) · [한국어 템플릿](../templates/adr.md)
 
-기존 내비게이션 결정 기록: [NavigationStack 마이그레이션](../archives/adr-001-navigationstack-migration.md). 과거 아카이브는 원래 위치에 보존한다.
+기존 내비게이션 결정 기록: [NavigationStack 마이그레이션](../archive/adr-001-navigationstack-migration.md). 과거 기록도 `docs/archive/`에 원래 파일명으로 보존한다.
