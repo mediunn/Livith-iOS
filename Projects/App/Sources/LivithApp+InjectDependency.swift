@@ -21,13 +21,12 @@ import SongData
 import UserData
 import PreferenceData
 import CalendarData
-import HomeFeature
+import LivithWebView
 
 @MainActor
 struct AppComposition {
     func makeRootView(in container: DIContainer) -> AppRootView {
         registerNetworkingClient(in: container)
-        registerCalendarWebConfig(in: container)
 
         container.register(
             assemblers: [
@@ -49,6 +48,13 @@ struct AppComposition {
             searchRepository: container.resolve(SearchRepository.self),
             interestConcertRepository: container.resolve(InterestConcertRepository.self)
         )
+    }
+
+    func makeWebConfig() -> WebConfig {
+        let urlString = Bundle.main.infoDictionary?["WEB_BASE_URL"] as? String
+        let trimmed = urlString?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let baseURL = trimmed.flatMap { URL(string: $0) }
+        return WebConfig(baseURL: baseURL)
     }
 }
 
@@ -78,15 +84,5 @@ private extension AppComposition {
         )
         container.register(client, for: NetworkClient.self)
         container.register(tokenManager, for: TokenManager.self)
-    }
-
-    func registerCalendarWebConfig(in container: any DependencyRegistable) {
-        let urlString = Bundle.main.infoDictionary?["CALENDAR_WEB_URL"] as? String
-        let trimmed = urlString?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let url = trimmed.flatMap { value -> URL? in
-            guard !value.isEmpty else { return nil }
-            return URL(string: value)
-        }
-        container.register(CalendarWebConfig(url: url), for: CalendarWebConfig.self)
     }
 }

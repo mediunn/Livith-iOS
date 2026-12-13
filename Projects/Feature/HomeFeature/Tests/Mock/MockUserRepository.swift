@@ -147,6 +147,8 @@ final class MockUserRepository: UserRepository, InterestConcertRepository, Inter
     }
 
     @discardableResult
+    func removeInterestedConcert(id: Int) async throws(UserError) {}
+
     func updateInterestedConcertList(_ concertIDList: [Int]) async throws(UserError) -> [Concert] {
         updateInterestedConcertListCallCount += 1
         updateInterestedConcertIDList = concertIDList

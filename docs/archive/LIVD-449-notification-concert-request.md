@@ -68,7 +68,7 @@
 - [x] `tuist generate` + 전체 빌드 (Livith-iOS-Dev BUILD SUCCEEDED)
 - [x] 변경 모듈 테스트: NotificationData(매퍼 5)·HomeFeature(124 전체 통과)·ShareFeature(Store 5) — 모두 통과
 - [x] 노션 API 명세서 iOS 연결 상태 갱신(55·60·63·64 → Done)
-- [x] plan·troubleshooting 문서 `docs/archives/` 이동
+- [x] plan·troubleshooting 문서 `docs/archive/` 이동
 
 ## 영향 범위
 - `Projects/Domain`: `NotificationType`(케이스 추가), `NotificationRepository`·`ConcertRepository`(메서드 추가), `InterestEntryAlert`(신규)

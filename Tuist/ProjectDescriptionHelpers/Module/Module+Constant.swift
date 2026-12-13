@@ -87,6 +87,7 @@ public enum SharedModule: String {
     case displaySupport = "DisplaySupport"
     case displaySupportTests = "DisplaySupportTests"
     case designSystem = "LivithDesignSystem"
+    case webView = "LivithWebView"
 }
 
 // MARK: - External Dependency

@@ -6,20 +6,21 @@
 //  Copyright © 2026 Livith. All rights reserved.
 //
 
+import Foundation
 import SwiftUI
 
-import DIContainer
-import LivithDesignSystem
-
 import Analytics
+import LivithDesignSystem
+import LivithWebView
 
 struct CalendarHomeContentView: View {
 
     // MARK: - Properties
 
     @EnvironmentObject private var homeRouter: HomeRouter
+    @Environment(\.webConfig) private var webConfig
+
     let scope: HomeScope<CalendarHomeState, CalendarHomeIntent>
-    @Injected private var calendarWebConfig: CalendarWebConfig
 
     @State private var showSelectionBlockedToast = false
     @State private var showDayScheduleLoadFailedToast = false
@@ -90,56 +91,13 @@ struct CalendarHomeContentView: View {
     }
 }
 
-// MARK: - UIComponents
-
-private extension CalendarHomeContentView {
-    @ViewBuilder
-    var calendarBody: some View {
-        if scope.state.isLoadFailed {
-            LivithEmptyView(text: CalendarHomeConstants.loadFailedEmptyMessage)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .containerRelativeFrame(.vertical)
-        } else {
-            ZStack {
-                CalendarWebView(
-                    url: calendarWebConfig.url,
-                    calendarMonth: scope.state.calendarMonth,
-                    contentHeight: $webViewContentHeight,
-                    onDateSelected: { date in
-                        AmplitudeService.shared.trackEvent(tag: .click(.calendarDate))
-                        scope.send(.dayScheduleRequested(date: date))
-                    },
-                    onMonthChanged: { startDate, endDate in
-                        trackCalendarMonthChangeIfNeeded(startDate: startDate, endDate: endDate)
-                        scope.send(.monthChanged(startDate: startDate, endDate: endDate))
-                    }
-                )
-                .frame(height: webViewContentHeight)
-
-                if scope.state.isInitialLoading {
-                    loadingView
-                }
-            }
-        }
-    }
-
-    var loadingView: some View {
-        VStack(spacing: .zero) {
-            Spacer(minLength: Layout.loadingMinHeight)
-
-            ProgressView()
-                .scaleEffect(1.6, anchor: .center)
-
-            Spacer(minLength: Layout.loadingMinHeight)
-        }
-        .frame(maxWidth: .infinity)
-        .containerRelativeFrame(.vertical)
-    }
-}
-
 // MARK: - Computed Properties
 
 private extension CalendarHomeContentView {
+    var calendarURL: URL? {
+        webConfig.baseURL?.appendingPathComponent("calendar-webview")
+    }
+
     var showsFilterBar: Bool {
         !scope.state.isLoadFailed && scope.state.calendarMonth != nil
     }
@@ -178,7 +136,54 @@ private extension CalendarHomeContentView {
     }
 }
 
-// MARK: - Actions
+// MARK: - UIComponents
+
+private extension CalendarHomeContentView {
+    @ViewBuilder
+    var calendarBody: some View {
+        if scope.state.isLoadFailed {
+            LivithEmptyView(text: CalendarHomeConstants.loadFailedEmptyMessage)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .containerRelativeFrame(.vertical)
+        } else {
+            ZStack {
+                CalendarWebView(
+                    url: calendarURL,
+                    calendarMonth: scope.state.calendarMonth,
+                    contentHeight: $webViewContentHeight,
+                    onDateSelected: { date in
+                        AmplitudeService.shared.trackEvent(tag: .click(.calendarDate))
+                        scope.send(.dayScheduleRequested(date: date))
+                    },
+                    onMonthChanged: { startDate, endDate in
+                        trackCalendarMonthChangeIfNeeded(startDate: startDate, endDate: endDate)
+                        scope.send(.monthChanged(startDate: startDate, endDate: endDate))
+                    }
+                )
+                .frame(height: webViewContentHeight)
+
+                if scope.state.isInitialLoading {
+                    loadingView
+                }
+            }
+        }
+    }
+
+    var loadingView: some View {
+        VStack(spacing: .zero) {
+            Spacer(minLength: Layout.loadingMinHeight)
+
+            ProgressView()
+                .scaleEffect(1.6, anchor: .center)
+
+            Spacer(minLength: Layout.loadingMinHeight)
+        }
+        .frame(maxWidth: .infinity)
+        .containerRelativeFrame(.vertical)
+    }
+}
+
+// MARK: - Helpers
 
 private extension CalendarHomeContentView {
     func trackCalendarMonthChangeIfNeeded(startDate: String, endDate: String) {
@@ -207,7 +212,7 @@ private extension CalendarHomeContentView {
     }
 }
 
-// MARK: - Layout
+// MARK: - Constants
 
 private extension CalendarHomeContentView {
     enum Layout {

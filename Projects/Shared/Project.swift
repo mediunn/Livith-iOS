@@ -33,6 +33,10 @@ let project = Project.make(
             dependencies: [
                 .shared(.displaySupport)
             ]
+        ),
+        .make(
+            target: .shared(.webView),
+            product: .framework
         )
     ]
 )

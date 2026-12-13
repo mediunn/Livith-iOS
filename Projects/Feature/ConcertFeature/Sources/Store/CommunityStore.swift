@@ -243,17 +243,18 @@ private extension CommunityStore {
         }
     }
 
+    @MainActor
     func submitComment() {
         guard !state.isSubmitting, let content = try? ConcertCommentContent(state.commentText) else { return }
 
+        let concertID = state.concertID
         submitTask?.cancel()
+        send(._setSubmitting(true))
 
         submitTask = Task { @MainActor in
-            send(._setSubmitting(true))
-
             do {
                 let comment = try await repository.createComment(
-                    concertID: state.concertID,
+                    concertID: concertID,
                     content: content
                 )
                 guard !Task.isCancelled else { return }

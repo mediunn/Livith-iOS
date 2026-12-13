@@ -131,7 +131,7 @@ Store grill 합의: Repository `@Injected`, appear·필터·PTR 월별 refetch, 
 - [ ] 모듈·파일 추가 후 `tuist generate --no-open`
 - [ ] `xcodebuild -list`로 scheme 확인 후 `xcodebuild test` (destination: Available destinations, 기본 `iPhone 17`)
 - [ ] 수동: 캘린더 진입·필터·refresh·실패 엠티, DEBUG로 일자 모달 실데이터
-- [ ] 완료 후 계획·트러블슈팅을 `docs/archives/`로 이동
+- [ ] 완료 후 계획·트러블슈팅을 `docs/archive/`로 이동
 
 ## 영향 범위
 - `Projects/Domain/` — Calendar Entity, Error, Repository, Domain 테스트
