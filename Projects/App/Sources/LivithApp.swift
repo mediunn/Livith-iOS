@@ -2,26 +2,36 @@ import SwiftUI
 
 import DIContainer
 import LivithFoundation
+import LivithWebView
 
 import FirebaseCore
 import KakaoSDKCommon
 
 @main
 struct LivithApp: App {
+
+    // MARK: - Properties
+
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     private let rootView: AppRootView
+    private let webConfig: WebConfig
 
-    // MARK: - LifeCycle
+    // MARK: - Initializer
 
     init() {
-        rootView = AppComposition().makeRootView(in: DIContainer.shared)
+        let composition = AppComposition()
+        rootView = composition.makeRootView(in: DIContainer.shared)
+        webConfig = composition.makeWebConfig()
         initializeFirebase()
         initializeKakaoSDK()
     }
 
+    // MARK: - Body
+
     var body: some Scene {
         WindowGroup {
             rootView
+                .environment(\.webConfig, webConfig)
                 .task {
                     await NotificationService.shared.requestAuthorization()
                     NotificationService.shared.registerForRemoteNotifications()

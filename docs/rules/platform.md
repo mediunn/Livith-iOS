@@ -6,4 +6,4 @@
 - Swift test framework/naming details: [tdd.md](tdd.md). Verification policy and test ordering are defined only in [testing.md](testing.md).
 - Existing sensitive config, token storage and input restrictions: [security.md](security.md). Do not inspect protected config bodies.
 - QA, release branch lifecycle, CI build numbers and store submission: [release.md](release.md), [branch strategy](../git-branch-strategy.md).
-- Keep historical `docs/archives/` and existing LIVD-named work intact. New records follow the common paths in [plan.md](plan.md).
+- Keep historical archives in `docs/archive/` and preserve existing LIVD filenames. New records follow the common paths in [plan.md](plan.md).

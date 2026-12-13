@@ -2,7 +2,7 @@
 
 > 통합 아카이브. 기존 분리 계획  
 > (`home-calendar-webview` · `calendar-month-changed` · `calendar-month-restore` · `day-event-id-time` · `calendar-webview-split-height`)를 Phase로 합쳤다.  
-> 트러블슈팅: `docs/archives/LIVD-456-home-calendar-webview-troubleshooting.md`  
+> 트러블슈팅: `docs/archive/LIVD-456-home-calendar-webview-troubleshooting.md`
 > 브랜치: `feat/LIVD-456-home-calendar-webview`
 
 ## 배경

@@ -57,6 +57,15 @@ public enum HomeAPI {
         )
     }
 
+    public static func removeInterestedConcert(concertID: Int) -> NetworkEndpoint {
+        NetworkEndpoint(
+            path: "/users/interest-concert/\(concertID)",
+            method: .delete,
+            task: .plain,
+            authentication: .required
+        )
+    }
+
     public static func updateInterestedConcertList(concertIDList: [Int]) -> NetworkEndpoint {
         NetworkEndpoint(
             path: "/users/interest-concerts",

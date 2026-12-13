@@ -97,6 +97,14 @@ struct UserRepositoryImpl: UserRepository, InterestConcertRepository, InterestCo
         }
     }
 
+    func removeInterestedConcert(id: Int) async throws(UserError) {
+        do {
+            try await networkClient.request(HomeAPI.removeInterestedConcert(concertID: id))
+        } catch {
+            throw errorMapper.mapToUserError(error)
+        }
+    }
+
     @discardableResult
     func updateInterestedConcertList(_ concertIDList: [Int]) async throws(UserError) -> [Concert] {
         do {

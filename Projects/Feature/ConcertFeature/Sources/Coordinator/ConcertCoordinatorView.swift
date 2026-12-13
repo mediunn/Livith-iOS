@@ -10,7 +10,6 @@ import SwiftUI
 
 import Domain
 import LivithDesignSystem
-import SetlistFeature
 import SongFeature
 
 public struct ConcertCoordinatorView: View {
@@ -48,22 +47,15 @@ public struct ConcertCoordinatorView: View {
     private func destinationView(for route: ConcertRoute) -> some View {
         switch route {
         case .setlistDetail(let concertID, let setlistID):
-            SetlistDetailContainerView(
-                concertID: concertID,
-                setlistID: setlistID
-            )
+            SetlistWebView(concertID: concertID, setlistID: setlistID)
         case .songLyrics(let songID, let setlistID, let songTitle):
             SongLyricsView(
                 songID: songID,
                 setlistID: setlistID,
                 songTitle: songTitle
             )
-        case .merchandiseDetail(let merchandiseList, let ticketingOfficeURL):
-            MerchandiseDetailView(
-                merchandiseList: merchandiseList,
-                ticketingOfficeURL: ticketingOfficeURL,
-                onTicketSiteReturn: onTicketSiteReturn
-            )
+        case .merchandiseDetail:
+            MerchandiseDetailWebView(concertID: concertID)
         case .detail:
             EmptyView()
         }

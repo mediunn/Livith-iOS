@@ -42,6 +42,7 @@ let project = Project.make(
                 .data(.calendarData),
                 .core(.livithNetwork),
                 .core(.analytics),
+                .shared(.webView),
                 .target(name: Constants.shareExtensionName)
             ],
             settings: .settings(

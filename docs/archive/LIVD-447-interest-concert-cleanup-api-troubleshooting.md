@@ -5,7 +5,7 @@
 ### 2026-07-22 22:01 - 아카이브 시 동일 파일명으로 계획 문서 덮어씀
 
 **상황**
-- 계획·트러블슈팅을 `docs/archives/`로 이동하려 했다. 두 파일명이 모두 `LIVD-447-interest-concert-cleanup-api.md`였다.
+- 계획·트러블슈팅을 `docs/archive/`로 이동하려 했다. 두 파일명이 모두 `LIVD-447-interest-concert-cleanup-api.md`였다.
 
 **문제**
 - `mv` 두 번으로 계획 문서가 트러블슈팅에 덮어써져 최신 계획 내용이 유실되었다.
