@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 import Analytics
 import Domain
@@ -21,8 +22,6 @@ struct ArtistDetailTabView: View {
     let fanCultures: [ConcertCulture]
 
     @State private var isReportSheetPresented: Bool = false
-    @State private var isInstagramSheetPresented: Bool = false
-    @State private var isTwitterSheetPresented: Bool = false
 
     // MARK: - Body
 
@@ -52,16 +51,6 @@ struct ArtistDetailTabView: View {
             .padding(.bottom, 40)
             .sheet(isPresented: $isReportSheetPresented) {
                 SafariView(url: ConcertConstant.reportFormURL)
-            }
-            .sheet(isPresented: $isInstagramSheetPresented) {
-                if let url = artist?.instagramURL {
-                    SafariView(url: url)
-                }
-            }
-            .sheet(isPresented: $isTwitterSheetPresented) {
-                if let url = artist?.twitterURL {
-                    SafariView(url: url)
-                }
             }
         }
     }
@@ -150,9 +139,12 @@ private extension ArtistDetailTabView {
 
             Spacer()
 
-            if artist.instagramURL != nil {
+            if let url = artist.instagramURL,
+               url.scheme?.lowercased() == "https",
+               let host = url.host?.lowercased(),
+               ["instagram.com", "www.instagram.com"].contains(host) {
                 Button {
-                    isInstagramSheetPresented = true
+                    UIApplication.shared.open(url)
                 } label: {
                     Image.livithImage(.instagram)
                         .resizable()
@@ -160,9 +152,12 @@ private extension ArtistDetailTabView {
                 }
             }
 
-            if artist.twitterURL != nil {
+            if let url = artist.twitterURL,
+               url.scheme?.lowercased() == "https",
+               let host = url.host?.lowercased(),
+               ["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"].contains(host) {
                 Button {
-                    isTwitterSheetPresented = true
+                    UIApplication.shared.open(url)
                 } label: {
                     Image.livithImage(.twitter)
                         .resizable()
